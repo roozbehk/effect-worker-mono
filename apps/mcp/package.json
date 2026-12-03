@@ -4,7 +4,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "wrangler dev --ip 127.0.0.1 --port 8788 --var LOCAL_USER_TOOLS:true",
+    "dev": "wrangler dev --ip 127.0.0.1 --port 8788",
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types --env-interface Env --include-runtime false --strict-vars false",
     "build": "bun run check && wrangler deploy --dry-run",
@@ -15,10 +15,12 @@
     "@repo/cloudflare": "workspace:^",
     "@repo/contracts": "workspace:^",
     "@repo/domain": "workspace:^",
+    "@repo/supabase": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20241127.0",
-    "wrangler": "4.56.0"
+    "wrangler": "4.56.0",
+    "jose": "^6.1.0"
   }
 }

@@ -26,7 +26,8 @@
       "@repo/db": ["./packages/db/src/index.ts"],
       "@repo/db/*": ["./packages/db/src/*"],
       "@repo/domain": ["./packages/domain/src/index.ts"],
-      "@repo/domain/*": ["./packages/domain/src/*"]
+      "@repo/domain/*": ["./packages/domain/src/*"],
+      "@repo/supabase": ["./packages/supabase/src/index.ts"]
     }
   }
 }

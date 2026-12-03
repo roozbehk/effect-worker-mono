@@ -15,14 +15,15 @@
   "dependencies": {
     "@repo/cloudflare": "workspace:^",
     "@repo/contracts": "workspace:^",
-    "@repo/db": "workspace:^",
     "@repo/domain": "workspace:^",
+    "@repo/supabase": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20241127.0",
     "@types/node": "^22.0.0",
     "typescript": "^5.7.0",
-    "wrangler": "^4.55.0"
+    "wrangler": "^4.55.0",
+    "jose": "^6.1.0"
   }
 }

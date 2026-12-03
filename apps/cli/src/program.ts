@@ -4,11 +4,11 @@ import { FetchHttpClient } from "effect/http"
 import { version } from "../package.json"
 import { health } from "./commands/health"
 import { root } from "./commands/root"
-import { users } from "./commands/users"
+import { tasks, whoami } from "./commands/tasks"
 import { reportFailure } from "./errors"
 import { cliPresenter } from "./output"
 
-const command = root.pipe(Command.withSubcommands([health, users]))
+const command = root.pipe(Command.withSubcommands([health, whoami, tasks]))
 const diagnosticLogs = Logger.layer([Logger.withConsoleError(Logger.formatSimple)])
 
 export const runCli = (args?: ReadonlyArray<string>) =>

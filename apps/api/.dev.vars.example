@@ -1,0 +1,4 @@
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+# Local Supabase (supabase start in dentalinsight.app):
+# SUPABASE_URL=http://127.0.0.1:54321
+# PUBLIC_URL=http://127.0.0.1:8787

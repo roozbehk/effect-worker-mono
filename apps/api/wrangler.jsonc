@@ -1,22 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "api",
+  // The public Dental Insight API. See apps/api/CLAUDE.md.
+  "name": "dentalinsight-api",
   "main": "src/index.ts",
-  "compatibility_date": "2024-11-27",
+  "compatibility_date": "2025-11-01",
   "compatibility_flags": ["nodejs_compat"],
-
-  // Environment variables (non-secret config)
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "api.dentalinsight.app", "custom_domain": true }],
+  "observability": { "enabled": true },
+  // Every query runs as the caller's own token. SUPABASE_PUBLISHABLE_KEY is a
+  // secret (`wrangler secret put SUPABASE_PUBLISHABLE_KEY`); locally it and the
+  // local stack's URL go in .dev.vars (see .dev.vars.example).
   "vars": {
-    "ENVIRONMENT": "production",
-    "LOG_LEVEL": "info"
-  },
-
-
-  // Hyperdrive for database connection pooling
-  "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      "id": "your-hyperdrive-id"
-    }
-  ]
+    "PUBLIC_URL": "https://api.dentalinsight.app",
+    "SUPABASE_URL": "https://mekmlceycwtakdpcamuj.supabase.co"
+  }
 }

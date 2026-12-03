@@ -1,11 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "mcp",
+  // The Dental Insight MCP server. See apps/mcp/README.md.
+  "name": "dentalinsight-mcp",
   "main": "src/index.ts",
-  "compatibility_date": "2024-11-27",
+  "compatibility_date": "2025-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "mcp.dentalinsight.app", "custom_domain": true }],
+  "observability": { "enabled": true },
+  // Calls the API Worker directly, without a public network hop.
+  "services": [{ "binding": "API", "service": "dentalinsight-api" }],
   "vars": {
-    "API_URL": "http://127.0.0.1:8787",
-    "LOCAL_USER_TOOLS": "false"
+    "PUBLIC_URL": "https://mcp.dentalinsight.app/mcp",
+    "API_URL": "https://api.dentalinsight.app",
+    "SUPABASE_URL": "https://mekmlceycwtakdpcamuj.supabase.co"
   }
 }

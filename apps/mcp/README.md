@@ -1,35 +1,52 @@
 # MCP Worker
 
-Install workspace dependencies with `bun install` and start the
-[local Postgres database](../../packages/db/README.md#change-the-schema).
-Run these commands from the repo root in separate terminals.
+Dental Insight's MCP server at `https://mcp.dentalinsight.app/mcp`
+(Streamable HTTP, protocol revision `2026-07-28`, sessionless).
+
+## How clients connect
+
+1. A client calls `/mcp` without a token and gets `401` with
+   `WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource/mcp"`.
+2. The metadata names Supabase Auth (`https://<ref>.supabase.co/auth/v1`) as
+   the authorization server. The client registers itself (dynamic client
+   registration) and sends the person to `dentalinsight.app/oauth/consent`.
+3. An agency Owner or Admin picks **Read only** or **Read and write** and
+   allows it. The client gets a Supabase access token with a `client_id`.
+4. Each MCP request is verified here, and each tool calls the API with the
+   same token, over the `API` service binding.
+
+People connect from Settings > Connected apps in dentalinsight.app, which shows
+the link and the steps for ChatGPT, Claude and Claude Code.
+
+## Tools
+
+| Tool | Access |
+| --- | --- |
+| `whoami`, `list_sub_accounts`, `get_sub_account`, `list_team` | read |
+| `list_tasks`, `get_task` | read |
+| `create_task`, `update_task`, `set_task_status` | read and write (ideas, completed, discarded; never a paid run) |
+| `list_automations`, `get_automation`, `list_automation_runs`, `get_run` | read |
+| `get_credits`, `get_usage` | read |
+
+Arguments are validated before the API call. Tool errors carry the API's own
+caller-safe message, or a generic outage message.
+
+## Local development
+
+Copy `.dev.vars.example` to `.dev.vars`, run the API (`bun run --filter api dev`)
+and this Worker (`bun run --filter mcp dev`), then:
 
 ```sh
-CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgres://postgres:postgres@localhost:5432/effect_worker bun run --filter api dev
-bun run --filter mcp dev
+claude mcp add --transport http dental http://127.0.0.1:8788/mcp
 ```
 
-Connect a Streamable HTTP MCP client that supports protocol revision
-`2026-07-28` to `http://127.0.0.1:8788/mcp`. The Worker calls the API
-at `http://127.0.0.1:8787` by default. Set `API_URL` in `apps/mcp/.dev.vars`
-if your API runs on a different port. The contract supplies the `/api` prefix.
-
-- `health` returns the API status and timestamp.
-- `get_user` accepts a numeric `id` and returns the matching user. Create a
-  user through the API or CLI to try it.
-
-The Worker builds the router, tool registrations, and generated API client
-once per isolate. Each MCP POST runs in its own scope. Tool arguments are
-validated before the API call, and the call has a 10-second deadline. The
-API owns database connections.
+Locally there is no service binding, so the Worker calls `API_URL`.
 
 ## Deployment
 
-Set `vars.API_URL` in `wrangler.jsonc` to the deployed API origin, then run
-`bun run --filter mcp deploy` from the repo root. The deployed configuration
-advertises `health` only. The dev script enables `get_user` for a loopback
-API origin. Exposing user tools remotely requires caller authentication and
-authorization at the API boundary.
+Deploy `dentalinsight-api` first, then `bun run --filter mcp deploy`. The
+custom domain `mcp.dentalinsight.app` and the `API` binding are in
+`wrangler.jsonc`.
 
 ## Tests
 
@@ -38,8 +55,3 @@ bun test apps/mcp/test
 bun run --filter mcp check
 bun run --filter mcp build
 ```
-
-The protocol tests use Effect's in-memory `McpTest` client and a fake API.
-The Wrangler smoke test launches the real Worker against a local API
-fixture and checks tool discovery and overlapping calls. It requires the
-same Node.js installation as the other Workers.

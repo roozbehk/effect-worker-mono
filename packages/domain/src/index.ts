@@ -7,3 +7,4 @@
  */
 export * from "./schemas"
 export * from "./errors"
+export { Caller, type CallerShape } from "./caller"

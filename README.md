@@ -57,14 +57,20 @@ bun apps/cli/src/index.ts --help # CLI
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-The api and react-app Workers own the database connections. The mcp Worker
-and the CLI never touch the database: they call the REST API through clients
-generated from the same `WorkerApi` contract the API implements.
+The api Worker serves Dental Insight's public REST API at
+`api.dentalinsight.app`, and the mcp Worker serves its MCP server at
+`mcp.dentalinsight.app/mcp`. Both take a Supabase access token from a
+connected app (OAuth 2.1) and the api Worker queries Supabase as that person,
+so Row Level Security and the database's gate for connected apps decide what
+it reaches. The mcp Worker and the CLI never touch the database: they call the
+REST API through clients generated from the `DentalApi` contract. The
+react-app Worker still owns the template's Postgres demo.
 
 ```
 @repo/domain      schemas and errors                       (no internal deps)
 @repo/contracts   HTTP and RPC definitions                 → domain
-@repo/db          Drizzle schema, Database tag, queries    → domain
+@repo/db          Drizzle schema, Database tag, queries    → domain (react-app demo)
+@repo/supabase    token checks, PostgREST as the caller    → domain
 @repo/cloudflare  Effect Worker adapter, typed bindings    (standalone)
 @repo/ai          AI operations                            (standalone)
 @repo/ui          React controls and design tokens         (standalone)
@@ -75,16 +81,19 @@ apps/*            entry points, handlers, live layers      → the above
 
 ### `api`
 
-REST API built with `effect/http-api` and served by `@repo/cloudflare`.
+Dental Insight's public REST API, built with `effect/http-api` and served at
+`api.dentalinsight.app` under `/v1`. `GET /v1/openapi.json` is the OpenAPI
+document. Every endpoint but `/v1/health` takes `Authorization: Bearer <token>`
+from a connected app. See the [API guide](apps/api/CLAUDE.md).
 
-- `GET /api/health`: health check
-- `GET /api/users`: list users
-- `GET /api/users/:id`: get a user by ID
-- `POST /api/users`: create a user
-- `GET /api/openapi.json`: OpenAPI document
-
-`src/index.ts` is the whole entry point: it picks the live database layer and
-hands it to `makeWorker` in `src/runtime.ts`.
+| Endpoint | What it does |
+| --- | --- |
+| `GET /v1/me` | The person, agency, role and the app's access |
+| `GET /v1/sub-accounts`, `/v1/sub-accounts/:id`, `/v1/sub-accounts/:id/team`, `/v1/team` | Practices and people |
+| `GET /v1/tasks`, `/v1/tasks/:id` | Sophie's tasks, a page at a time |
+| `POST /v1/tasks`, `PATCH /v1/tasks/:id`, `POST /v1/tasks/:id/status` | Add ideas, edit them, set idea, completed or discarded (`read_write` access) |
+| `GET /v1/automations`, `/v1/automations/:id`, `/v1/automations/:id/runs`, `/v1/runs/:id` | Automations and their runs |
+| `GET /v1/credits`, `/v1/usage` | Credit balances and AI jobs |
 
 ### `react-app`
 
@@ -99,19 +108,17 @@ in `src/styles.css`.
 
 ### `mcp`
 
-A standalone MCP Worker (Streamable HTTP at `/mcp`) with schema-validated tools
-that call the API: `health`, plus `get_user` in local development. See the
-[MCP guide](apps/mcp/README.md) for setup, deployment, and tests.
+Dental Insight's MCP server (Streamable HTTP) at `mcp.dentalinsight.app/mcp`.
+ChatGPT, Claude and other clients sign in through Supabase Auth and get tools
+that call the API as the person. See the [MCP guide](apps/mcp/README.md).
 
 ### `cli`
 
-A Bun CLI for API health and user management. Arguments are validated with the
-domain schemas, and requests go through the shared HTTP contract.
+A Bun CLI for the API. Set `DENTAL_TOKEN` to a connected app's access token.
 
 ```bash
-export API_URL=http://localhost:8787
-bun apps/cli/src/index.ts users list --json
-bun apps/cli/src/index.ts users create --email ada@example.com --name Ada
+bun apps/cli/src/index.ts health
+DENTAL_TOKEN=... bun apps/cli/src/index.ts tasks list --status review
 ```
 
 See the [CLI guide](apps/cli/README.md) for commands, exit codes, and tests.
@@ -137,7 +144,7 @@ export class UserNotFoundError extends S.TaggedError<UserNotFoundError>()(
 
 The contract between clients and servers.
 
-- `@repo/contracts/api`: `WorkerApi` with `HealthGroup` and `UsersGroup` (served under `/api`), and `ApiOriginSchema` for client configuration
+- `@repo/contracts/api`: `DentalApi` (served under `/v1`), its `Authorization` bearer middleware, and `ApiOriginSchema` for client configuration
 - `@repo/contracts/rpc`: `UsersRpc` (`getUser`, `listUsers`, `createUser`)
 
 ### `@repo/db`
@@ -155,6 +162,15 @@ const user = yield* UserQueries.findUserById(id)
 
 See the [DB package guide](packages/db/README.md) for adding queries, changing
 the schema, and testing against Postgres.
+
+### `@repo/supabase`
+
+What the API and MCP Workers share for Supabase: `makeTokenVerifier` checks a
+connected app's access token against the project's published keys,
+`makePostgrest` queries PostgREST with the caller's own token, and
+`resourceMetadata` and `bearerChallenge` publish the OAuth protected resource
+metadata (RFC 9728) that sends MCP clients to Supabase Auth. Nothing here uses
+the secret key.
 
 ### `@repo/cloudflare`
 
@@ -213,9 +229,30 @@ matches the binding name. Export it, or put it in a `.env` file (already in
 CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgres://postgres:postgres@localhost:5432/effect_worker"
 ```
 
-Deploy an app from the repo root with `bun run --filter <app> deploy` (api,
-react-app, or mcp). Set your Hyperdrive ID in each `wrangler.jsonc` first, and
-`vars.API_URL` for mcp.
+The react-app demo deploys with `bun run --filter react-app deploy` once its
+Hyperdrive ID is set in `wrangler.jsonc`.
+
+### Dental Insight API and MCP
+
+Run the local Supabase stack from dentalinsight.app (`supabase start`), copy
+`apps/api/.dev.vars.example` and `apps/mcp/.dev.vars.example` to `.dev.vars`
+with the local stack's URL and publishable key, then:
+
+```bash
+bun run --filter api dev   # http://127.0.0.1:8787/v1
+bun run --filter mcp dev   # http://127.0.0.1:8788/mcp
+```
+
+Deploy the API first, since the MCP Worker binds to it:
+
+```bash
+cd apps/api && bunx wrangler secret put SUPABASE_PUBLISHABLE_KEY && bunx wrangler deploy
+cd apps/mcp && bunx wrangler deploy
+```
+
+Both use custom domains on the `dentalinsight.app` zone. The database side
+(the OAuth server, the consent page and the gate migration) ships from
+dentalinsight.app; see its `docs/api.md`.
 
 ## Project structure
 

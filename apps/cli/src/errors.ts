@@ -2,7 +2,7 @@ import { Cause, Console, Data, Effect, Runtime, Schema } from "effect"
 import { CliError, CliOutput } from "effect/cli"
 import { HttpClient, HttpClientError } from "effect/http"
 import { HttpApiError } from "effect/http-api"
-import { DatabaseConnectionError, UserCreationError, UserNotFoundError } from "@repo/domain"
+import { Forbidden, NotFound, Unauthorized, UpstreamUnavailable } from "@repo/domain"
 
 export class CliFailure extends Data.TaggedError("CliFailure")<{
   readonly exitCode: number
@@ -20,15 +20,12 @@ function describeFailure(error: unknown) {
     const message = error._tag === "ShowHelp" ? "" : CliOutput.defaultFormatter().formatCliError(error)
     return new CliFailure({ exitCode: 2, message })
   }
-  if (error instanceof UserNotFoundError) {
-    return new CliFailure({ exitCode: 3, message: "User not found." })
-  }
-  if (error instanceof UserCreationError || error instanceof HttpApiError.BadRequestProblem) {
+  if (error instanceof Unauthorized) return new CliFailure({ exitCode: 3, message: error.message })
+  if (error instanceof Forbidden || error instanceof NotFound) return new CliFailure({ exitCode: 4, message: error.message })
+  if (error instanceof HttpApiError.BadRequestProblem) {
     return new CliFailure({ exitCode: 4, message: "The API rejected the request." })
   }
-  if (error instanceof DatabaseConnectionError) {
-    return new CliFailure({ exitCode: 5, message: "The API could not connect to the database." })
-  }
+  if (error instanceof UpstreamUnavailable) return new CliFailure({ exitCode: 5, message: error.message })
   if (Cause.isTimeoutError(error)) {
     return new CliFailure({ exitCode: 5, message: "The API request timed out." })
   }

@@ -23,3 +23,6 @@ scratchpad/*
 .env.production.local
 
 tm/
+
+# Local Worker secrets
+.dev.vars
