@@ -56,6 +56,8 @@ describe("makePostgrest", () => {
     const cases: Array<[number, unknown, string, string?]> = [
       [401, { code: "PGRST301", message: "JWT expired" }, "Unauthorized"],
       [401, { code: "second_step_required", message: "x" }, "Unauthorized"],
+      [401, { message: "Invalid API key", hint: "Double check your Supabase `anon` or `service_role` API key." }, "UpstreamUnavailable"],
+      [401, { message: "No API key found in request" }, "UpstreamUnavailable"],
       [403, { code: "app_access_revoked", message: "This app is no longer connected" }, "Forbidden", "app_access_revoked"],
       [403, { code: "app_not_allowed", message: "Connected apps can't do this." }, "Forbidden", "app_not_allowed"],
       [403, { code: "42501", message: "new row violates row-level security policy for table \"tasks\"" }, "Forbidden", "not_allowed"],

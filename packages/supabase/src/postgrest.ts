@@ -40,6 +40,8 @@ export const toPostgrestError = (status: number, body: unknown): PostgrestError 
   const { code, message } = Schema.decodeUnknownOption(ErrorBody)(body).pipe((option) =>
     option._tag === "Some" ? option.value : {}
   )
+  // Supabase's gateway refusing our publishable key is our misconfiguration, not the caller's token.
+  if (status === 401 && message !== undefined && /api key/i.test(message)) return unavailable()
   if (status === 401) {
     return new Unauthorized({
       message: code === "second_step_required"
