@@ -85,7 +85,10 @@ describe("without a token", () => {
       .toBe('Bearer realm="Dental Insight", resource_metadata="https://api.dentalinsight.test/.well-known/oauth-protected-resource"')
 
     const metadata = await (await call("/.well-known/oauth-protected-resource", { token: null })).json()
-    expect(metadata).toMatchObject({ resource: "https://api.dentalinsight.test", authorization_servers: [`${supabase.url.origin}/auth/v1`] })
+    expect(metadata).toMatchObject({ resource: "https://api.dentalinsight.test", authorization_servers: ["https://api.dentalinsight.test"] })
+    const as = await (await call("/.well-known/oauth-authorization-server", { token: null })).json() as Record<string, unknown>
+    expect(as.issuer).toBe("https://api.dentalinsight.test")
+    expect(JSON.stringify(as)).not.toContain(supabase.url.host)
   })
 
   test("refuses the app's own sessions and forged tokens before reaching Supabase", async () => {

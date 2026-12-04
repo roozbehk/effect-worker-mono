@@ -36,7 +36,7 @@ export const invalidToken = () =>
   new Unauthorized({ message: "Sign in again: the access token is missing, expired or invalid." })
 
 const notAConnectedApp = () =>
-  new Unauthorized({ message: "Use a token from a connected app. Connect one at dentalinsight.app/settings/connected-apps." })
+  new Unauthorized({ message: "Use a token from a connected app. Connect one at Settings › Connected apps in Dental Insight." })
 
 // A key set that can't be fetched or read is our outage, not a bad token.
 const outageCodes = new Set(["ERR_JWKS_TIMEOUT", "ERR_JWKS_INVALID", "ERR_JOSE_GENERIC"])

@@ -16,4 +16,10 @@ export {
   type PostgrestRequest,
   type PostgrestShape
 } from "./postgrest"
+export {
+  AUTHORIZATION_SERVER_PATHS,
+  authorizationServerMetadata,
+  makeAuthorizationServer,
+  type AuthorizationServerOptions
+} from "./authorization-server"
 export { bearerChallenge, resourceId, resourceMetadata, resourceMetadataUrl, type ResourceMetadataOptions } from "./metadata"

@@ -7,11 +7,15 @@ Dental Insight's MCP server at `https://mcp.dentalinsight.app/mcp`
 
 1. A client calls `/mcp` without a token and gets `401` with
    `WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource/mcp"`.
-2. The metadata names Supabase Auth (`https://<ref>.supabase.co/auth/v1`) as
-   the authorization server. The client registers itself (dynamic client
-   registration) and sends the person to `dentalinsight.app/oauth/consent`.
-3. An agency Owner or Admin picks **Read only** or **Read and write** and
-   allows it. The client gets a Supabase access token with a `client_id`.
+2. The metadata names this Worker as the authorization server. Its
+   `/.well-known/oauth-authorization-server`, `/oauth/register`,
+   `/oauth/authorize` and `/oauth/token` forward to Supabase Auth server-side
+   (`@repo/supabase` authorization-server), so clients only ever see
+   `mcp.dentalinsight.app` and `dentalinsight.app`, never the Supabase address.
+3. `/oauth/authorize` sends the browser straight to
+   `dentalinsight.app/oauth/consent`, where an agency Owner or Admin picks
+   **Read only** or **Read and write** and allows it. The client gets a
+   Supabase access token with a `client_id`.
 4. Each MCP request is verified here, and each tool calls the API with the
    same token, over the `API` service binding.
 

@@ -1,7 +1,9 @@
 import { Worker } from "@repo/cloudflare"
 import { Caller } from "@repo/domain"
 import {
+  AUTHORIZATION_SERVER_PATHS,
   bearerChallenge,
+  makeAuthorizationServer,
   bearerToken,
   makeTokenVerifier,
   resourceMetadata,
@@ -22,6 +24,8 @@ export interface McpOptions {
   readonly publicUrl: URL
   /** Replaces token verification (tests). */
   readonly verifier?: TokenVerifierShape | undefined
+  /** Replaces the fetch used to reach Supabase Auth (tests). */
+  readonly oauthFetch?: typeof globalThis.fetch | undefined
 }
 
 const instructions = `Dental Insight is a marketing workspace for agencies that run dental practices (sub-accounts).
@@ -36,7 +40,13 @@ export const makeWorker = (options: McpOptions) =>
   Worker.make(Effect.gen(function* () {
     const verifier = options.verifier ?? makeTokenVerifier(options.supabaseUrl)
     const metadataPaths = new Set([resourceMetadataUrl(options.publicUrl).pathname, "/.well-known/oauth-protected-resource"])
-    const metadata = resourceMetadata({ resource: options.publicUrl, supabaseUrl: options.supabaseUrl })
+    const metadata = resourceMetadata({ resource: options.publicUrl })
+    const oauth = makeAuthorizationServer({
+      issuer: options.publicUrl,
+      supabaseUrl: options.supabaseUrl,
+      fetch: options.oauthFetch,
+    })
+    const oauthPaths = new Set<string>(AUTHORIZATION_SERVER_PATHS)
     const challenge = bearerChallenge(options.publicUrl)
 
     // Built once. Each POST runs in its own scope with the caller provided below.
@@ -63,6 +73,13 @@ export const makeWorker = (options: McpOptions) =>
       const { pathname } = new URL(request.url, options.publicUrl)
       if (metadataPaths.has(pathname)) {
         return HttpServerResponse.jsonUnsafe(metadata, { headers: { "access-control-allow-origin": "*" } })
+      }
+      if (oauthPaths.has(pathname)) {
+        return yield* HttpServerRequest.toWeb(request).pipe(
+          Effect.flatMap((web) => Effect.promise(() => oauth.handle(web))),
+          Effect.map(HttpServerResponse.fromWeb),
+          Effect.orElseSucceed(() => HttpServerResponse.empty({ status: 400 })),
+        )
       }
       if (pathname !== options.publicUrl.pathname) return HttpServerResponse.empty({ status: 404 })
 

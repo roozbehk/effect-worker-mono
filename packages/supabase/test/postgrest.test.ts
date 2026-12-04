@@ -83,16 +83,16 @@ describe("makePostgrest", () => {
 })
 
 describe("protected resource metadata", () => {
-  test("points clients at Supabase Auth, at the RFC 9728 path for the resource", () => {
+  test("names the Worker as its own authorization server, at the RFC 9728 path", () => {
     const mcp = new URL("https://mcp.dentalinsight.app/mcp")
     expect(resourceMetadataUrl(mcp).href).toBe("https://mcp.dentalinsight.app/.well-known/oauth-protected-resource/mcp")
     expect(resourceMetadataUrl(new URL("https://api.dentalinsight.app/")).href)
       .toBe("https://api.dentalinsight.app/.well-known/oauth-protected-resource")
-    expect(resourceMetadata({ resource: mcp, supabaseUrl: project.url })).toMatchObject({
+    expect(resourceMetadata({ resource: mcp })).toMatchObject({
       resource: "https://mcp.dentalinsight.app/mcp",
-      authorization_servers: ["https://project.supabase.test/auth/v1"],
+      authorization_servers: ["https://mcp.dentalinsight.app"],
     })
-    expect(resourceMetadata({ resource: new URL("https://api.dentalinsight.app/"), supabaseUrl: project.url }).resource)
+    expect(resourceMetadata({ resource: new URL("https://api.dentalinsight.app/") }).resource)
       .toBe("https://api.dentalinsight.app")
     expect(bearerChallenge(mcp)).toContain('resource_metadata="https://mcp.dentalinsight.app/.well-known/oauth-protected-resource/mcp"')
   })

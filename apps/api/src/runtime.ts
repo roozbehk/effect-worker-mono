@@ -1,7 +1,9 @@
 import { Worker } from "@repo/cloudflare"
 import { DentalApi } from "@repo/contracts/api"
 import {
+  AUTHORIZATION_SERVER_PATHS,
   bearerChallenge,
+  makeAuthorizationServer,
   liveFetch,
   makeTokenVerifier,
   resourceMetadata,
@@ -11,7 +13,7 @@ import {
   type SupabaseProjectShape,
 } from "@repo/supabase"
 import { Effect, Layer } from "effect"
-import { FetchHttpClient, HttpRouter, HttpServer, HttpServerResponse } from "effect/http"
+import { FetchHttpClient, HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api"
 import { AutomationsGroupLive } from "@/handlers/automations"
 import { BillingGroupLive } from "@/handlers/billing"
@@ -27,6 +29,8 @@ export interface ApiOptions {
   readonly publicUrl: URL
   /** Replaces token verification (tests). */
   readonly verifier?: Layer.Layer<TokenVerifier> | undefined
+  /** Replaces the fetch used to reach Supabase Auth (tests). */
+  readonly oauthFetch?: typeof globalThis.fetch | undefined
 }
 
 /** The routes, built once per isolate. Every endpoint but health checks the bearer token. */
@@ -35,10 +39,23 @@ export const makeApp = (options: ApiOptions) => {
   const metadataRoute = HttpRouter.add(
     "GET",
     resourceMetadataUrl(resource).pathname as `/${string}`,
-    HttpServerResponse.jsonUnsafe(resourceMetadata({ resource, supabaseUrl: options.project.url }), {
+    HttpServerResponse.jsonUnsafe(resourceMetadata({ resource }), {
       headers: { "access-control-allow-origin": "*" },
     }),
   )
+
+  // OAuth on this origin, forwarded to Supabase Auth (see @repo/supabase authorization-server).
+  const oauth = makeAuthorizationServer({ issuer: resource, supabaseUrl: options.project.url, fetch: options.oauthFetch })
+  const oauthHandler = HttpServerRequest.HttpServerRequest.pipe(
+    Effect.flatMap((request) => HttpServerRequest.toWeb(request)),
+    Effect.flatMap((request) => Effect.promise(() => oauth.handle(request))),
+    Effect.map(HttpServerResponse.fromWeb),
+    Effect.orElseSucceed(() => HttpServerResponse.empty({ status: 400 })),
+  )
+  const [first, ...rest] = AUTHORIZATION_SERVER_PATHS.flatMap((path) =>
+    (["GET", "POST", "OPTIONS"] as const).map((method) => HttpRouter.add(method, path, oauthHandler))
+  )
+  const oauthRoutes = Layer.mergeAll(first!, ...rest)
 
   const api = HttpApiBuilder.layer(DentalApi, { openapiPath: "/v1/openapi.json" }).pipe(
     Layer.provide([HealthGroupLive, MeGroupLive, SubAccountsGroupLive, TasksGroupLive, AutomationsGroupLive, BillingGroupLive]),
@@ -46,7 +63,7 @@ export const makeApp = (options: ApiOptions) => {
     Layer.provide(HttpApiMiddleware.layerProblemDetails()),
   )
 
-  return Layer.mergeAll(api, metadataRoute).pipe(
+  return Layer.mergeAll(api, metadataRoute, oauthRoutes).pipe(
     Layer.provide(options.verifier ?? Layer.succeed(TokenVerifier, makeTokenVerifier(options.project.url))),
     Layer.provide(Layer.succeed(SupabaseProject, options.project)),
     Layer.provide(FetchHttpClient.layer),

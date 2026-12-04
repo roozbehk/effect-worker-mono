@@ -139,7 +139,7 @@ describe("the Worker", () => {
       const response = await worker.fetch(new Request(`https://mcp.dentalinsight.test${path}`), {}, ctx)
       expect(await response.json()).toMatchObject({
         resource: "https://mcp.dentalinsight.test/mcp",
-        authorization_servers: ["https://project.supabase.test/auth/v1"],
+        authorization_servers: ["https://mcp.dentalinsight.test"],
       })
     }
   })
