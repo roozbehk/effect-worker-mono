@@ -3,6 +3,8 @@
   // The public Dental Insight API. See apps/api/CLAUDE.md.
   "name": "dentalinsight-api",
   "main": "src/index.ts",
+  // The Dental Insight Cloudflare account, the one that serves dentalinsight.app.
+  "account_id": "cd822109d7cbdde94a999db4a999075f",
   "compatibility_date": "2025-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
