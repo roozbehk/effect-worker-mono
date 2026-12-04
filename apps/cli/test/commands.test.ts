@@ -1,4 +1,6 @@
 import { expect, it } from "bun:test"
+import { join } from "node:path"
+import { tmpdir } from "node:os"
 import { BunServices } from "@effect/platform-bun"
 import { Cause, ConfigProvider, Effect, Exit, Runtime, Schema } from "effect"
 import { FetchHttpClient } from "effect/http"
@@ -38,7 +40,11 @@ const invoke = (
     }
   }).pipe(
     Effect.provide([BunServices.layer, TestConsole.layer]),
-    Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(options.env ?? {}))),
+    // Never the real ~/.di/token.
+    Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({
+      DI_TOKEN_FILE: join(tmpdir(), `di-cli-none-${process.pid}`, "token"),
+      ...options.env,
+    }))),
     Effect.provideService(FetchHttpClient.Fetch, fetch),
   ))
 }
@@ -74,7 +80,7 @@ it("reports the API's refusals", async () => {
     respond: () => Response.json({ _tag: "Unauthorized", message: "Sign in again." }, { status: 401 }),
   })
   expect(unauthorized.code).toBe(3)
-  expect(unauthorized.stderr).toEqual(["Sign in again."])
+  expect(unauthorized.stderr).toEqual(["Sign in again. Run `dental login` to sign in."])
 
   const forbidden = await invoke(["tasks", "create", "--title", "T", "--brief", "B"], {
     env: { API_URL: origin, DENTAL_TOKEN: "t" },

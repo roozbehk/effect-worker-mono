@@ -20,7 +20,9 @@ function describeFailure(error: unknown) {
     const message = error._tag === "ShowHelp" ? "" : CliOutput.defaultFormatter().formatCliError(error)
     return new CliFailure({ exitCode: 2, message })
   }
-  if (error instanceof Unauthorized) return new CliFailure({ exitCode: 3, message: error.message })
+  if (error instanceof Unauthorized) {
+    return new CliFailure({ exitCode: 3, message: `${error.message} Run \`dental login\` to sign in.` })
+  }
   if (error instanceof Forbidden || error instanceof NotFound) return new CliFailure({ exitCode: 4, message: error.message })
   if (error instanceof HttpApiError.BadRequestProblem) {
     return new CliFailure({ exitCode: 4, message: "The API rejected the request." })

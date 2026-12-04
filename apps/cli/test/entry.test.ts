@@ -5,7 +5,7 @@ import { version } from "../package.json"
 const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url))
 const run = async (...args: string[]) => {
   const child = Bun.spawn([process.execPath, entry, ...args], {
-    env: { API_URL: "invalid" },
+    env: { API_URL: "invalid", DI_TOKEN_FILE: "/nonexistent/di/token" },
     stdout: "pipe",
     stderr: "pipe",
   })

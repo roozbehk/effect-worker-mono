@@ -14,5 +14,8 @@
     "@repo/contracts": "workspace:*",
     "@repo/domain": "workspace:*",
     "effect": "catalog:"
+  },
+  "bin": {
+    "dental": "src/index.ts"
   }
 }
