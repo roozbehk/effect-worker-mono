@@ -246,8 +246,8 @@ bun run --filter mcp dev   # http://127.0.0.1:8788/mcp
 Deploy the API first, since the MCP Worker binds to it:
 
 ```bash
-cd apps/api && bunx wrangler secret put SUPABASE_PUBLISHABLE_KEY && bunx wrangler deploy
-cd apps/mcp && bunx wrangler deploy
+bun run deploy:api   # once first: cd apps/api && bunx wrangler secret put SUPABASE_PUBLISHABLE_KEY
+bun run deploy:mcp
 ```
 
 Both use custom domains on the `dentalinsight.app` zone. The database side

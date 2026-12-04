@@ -24,7 +24,9 @@
     "clean": "bun run --filter '@repo/*' clean",
     "test": "bun test",
     "test:db": "bun test packages/db/test",
-    "coverage": "bun test --coverage"
+    "coverage": "bun test --coverage",
+    "deploy:api": "bun run --filter api deploy",
+    "deploy:mcp": "bun run --filter mcp deploy"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
